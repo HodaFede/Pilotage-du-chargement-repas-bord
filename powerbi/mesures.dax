@@ -1,0 +1,52 @@
+// Mesures DAX du rapport "Pilotage du chargement repas à bord"
+// Table d'accueil : _Mesures
+
+// ---------- Indicateurs de base ----------
+Repas chargés = SUM(fait_chargement_repas[repas_charges])
+Repas consommés = SUM(fait_chargement_repas[repas_consommes])
+Repas non consommés = SUM(fait_chargement_repas[repas_non_consommes])
+Repas manquants = SUM(fait_chargement_repas[repas_manquants])
+Repas demandés = SUM(fait_chargement_repas[repas_demandes])
+Passagers embarqués = SUM(fait_chargement_repas[pax_embarques])
+
+Taux de gaspillage = DIVIDE([Repas non consommés], [Repas chargés])
+Taux de rupture = DIVIDE([Repas manquants], [Repas demandés])
+Coût non consommé (€) = SUM(fait_chargement_repas[cout_non_consomme_eur])
+Taux de no-show = 1 - DIVIDE([Passagers embarqués], SUM(fait_chargement_repas[pax_reserves]))
+Taux de conformité prestataire =
+    DIVIDE(
+        CALCULATE(COUNTROWS(fait_controle_qualite), fait_controle_qualite[conforme] = TRUE()),
+        COUNTROWS(fait_controle_qualite)
+    )
+
+// ---------- Paramètre de simulation ----------
+// Table générée par le paramètre de plage numérique :
+// Taux chargement cible = GENERATESERIES(0.85, 1.1, 0.01)
+// Valeur Taux chargement cible = SELECTEDVALUE('Taux chargement cible'[Taux chargement cible], 1)
+
+// ---------- Mesures simulées ----------
+Repas chargés simulés =
+SUMX(fait_chargement_repas,
+    ROUNDUP(fait_chargement_repas[pax_reserves] * [Valeur Taux chargement cible], 0))
+
+Repas non consommés simulés =
+SUMX(fait_chargement_repas,
+    VAR ch = ROUNDUP(fait_chargement_repas[pax_reserves] * [Valeur Taux chargement cible], 0)
+    RETURN MAX(0, ch - fait_chargement_repas[repas_demandes]))
+
+Repas manquants simulés =
+SUMX(fait_chargement_repas,
+    VAR ch = ROUNDUP(fait_chargement_repas[pax_reserves] * [Valeur Taux chargement cible], 0)
+    RETURN MAX(0, fait_chargement_repas[repas_demandes] - ch))
+
+Coût non consommé simulé (€) =
+SUMX(fait_chargement_repas,
+    VAR ch = ROUNDUP(fait_chargement_repas[pax_reserves] * [Valeur Taux chargement cible], 0)
+    RETURN MAX(0, ch - fait_chargement_repas[repas_demandes]) * fait_chargement_repas[cout_unitaire_eur])
+
+Économie potentielle (€) = [Coût non consommé (€)] - [Coût non consommé simulé (€)]
+Taux de rupture simulé = DIVIDE([Repas manquants simulés], [Repas demandés])
+Taux de gaspillage simulé = DIVIDE([Repas non consommés simulés], [Repas chargés simulés])
+
+// ---------- Colonne calculée (dim_date) ----------
+// Type de jour = IF(dim_date[week_end], "Week-end", "Semaine")

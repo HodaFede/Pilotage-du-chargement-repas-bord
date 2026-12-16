@@ -1,0 +1,5 @@
+﻿id_prestataire;prestataire;base;taux_conformite_cible
+P01;Prestataire A;Paris-CDG;0,97
+P02;Prestataire B;Paris-CDG;0,9
+P03;Prestataire C;Escale long-courrier;0,95
+P04;Prestataire D;Escale moyen-courrier;0,93
